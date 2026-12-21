@@ -71,7 +71,7 @@ if __name__ == "__main__":
 def illustrative_case():
     """Reproduces the numbers of the illustrative case of Section V-C (one artifact,
     idle bus otherwise, m_i = 8 B, T_i = D_i = 10 ms, arbitration 500 kbit/s)."""
-    def fd8(r): return frame_time((34, 5+64+4+17+6+((17+64)//4-4)), 500e3, r)   # 8 B CAN FD, CRC-17
+    def fd8(r): return frame_time((34, 5+64+4+17+6+((21+64)//4-4)), 500e3, r)   # 8 B CAN FD, CRC-17 (v1.3: stuffing as for n > 16)
     def xl8(r): return frame_time(xl_bits(8), 500e3, r)
     out = {}
     # (i) artifact (ML-KEM-512 public key, 800 B) at higher priority than m_i; blocking by one 64 B frame

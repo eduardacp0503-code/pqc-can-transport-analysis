@@ -8,7 +8,8 @@ exceeded by the simulation; it does not measure a real bus.
 
 Frame bit counts: CAN FD n>16 B and CAN XL as in Section V-A of the manuscript.
 For CAN FD n<=16 B the same structure with a 17-bit CRC (6 fixed stuff bits) is used:
-  N_dat = 5 + 8n + 4 + 17 + 6 + s,  s = floor((17+8n)/4) - 4   (reproduces R_i = 0.53 ms of Sec. V-C)
+  N_dat = 5 + 8n + 4 + 17 + 6 + s,  s = floor((21+8n)/4) - 4   (dynamic stuffing ends with the data field,
+  so s is the same as for n > 16; v1.3 fix: v1.2 used floor((17+8n)/4) - 4, one bit short)
 Usage: python3 can_rta_sim.py [--runs 40] [--horizon 5] [--out results.json]
 """
 import math, heapq, random, json, argparse
@@ -20,7 +21,7 @@ def fd_bits(n):
     if n > 16:
         s = (21 + 8*n)//4 - 4
         return 34, 5 + 8*n + 4 + 21 + 7 + s
-    s = (17 + 8*n)//4 - 4
+    s = (21 + 8*n)//4 - 4
     return 34, 5 + 8*n + 4 + 17 + 6 + s
 
 def xl_bits(n):

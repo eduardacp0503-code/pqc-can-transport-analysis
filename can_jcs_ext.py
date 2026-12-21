@@ -258,18 +258,22 @@ def rule_check(out):
     frame; profile 2 at 2 and 10 Mbit/s, 800 B as one frame or fragments of 64 or 256 B), the rule
     predicts a miss iff the admissible payload is smaller than the frame; compare with the bound."""
     fr = out["frame_rule"]; n = agree = adm = adm_miss = 0
+    adm_by = {}   # v1.3: admissible cases by frame (64 B fragments over a 64 B bulk frame cannot add blocking)
     for r in out["seeds"]:
         if r["kind"] == "XL" and r["rdat"] == 2e6 and r["bulk"] == 64 and r["pos"] == "low":
             nmax = fr[f"XL2/{r['load']}"]["profile1"]["n"][r["seed"]-1]
             n += 1; agree += ((r["miss"] > 0) == (nmax < r["art_bytes"]))
-            if nmax >= r["art_bytes"]: adm += 1; adm_miss += (r["miss"] > 0)
+            if nmax >= r["art_bytes"]:
+                adm += 1; adm_miss += (r["miss"] > 0); k = f"p1/{r['art_bytes']}"; adm_by[k] = adm_by.get(k, 0) + 1
     for r in out["modern"]:
         if r["kind"] == "XL" and r["bulk"] == 64 and r["pos"] == "low" and r["art_bytes"] == 800:
             p2 = fr[f"XL{int(r['rdat']/1e6)}/{r['load']}"]["profile2"]
             nmax = p2["n"][p2["seeds"].index(r["seed"])]
             n += 1; agree += ((r["miss"] > 0) == (nmax < (r["frag"] or 800)))
-            if nmax >= (r["frag"] or 800): adm += 1; adm_miss += (r["miss"] > 0)
-    return dict(cases=n, agree=agree, admissible=adm, admissible_miss=adm_miss)
+            if nmax >= (r["frag"] or 800):
+                adm += 1; adm_miss += (r["miss"] > 0); k = f"p2/{r['frag'] or 800}"; adm_by[k] = adm_by.get(k, 0) + 1
+    return dict(cases=n, agree=agree, admissible=adm, admissible_miss=adm_miss, admissible_by_frame=adm_by,
+                admissible_informative=adm - adm_by.get("p2/64", 0))
 
 
 # ---------------------------------------------------------------- parts
@@ -514,7 +518,7 @@ if __name__ == "__main__":
     seeds = range(1, 6) if a.quick else range(1, 21)
     simr = 2 if a.quick else 10
     J1 = [(c, l, p, J, e, simr if J > 0 else 0) for c in CONFIGS for l in loads for p in poss
-          for J in (0.0, 0.0005, 0.001) for e in (0, 1)]
+          for J in (0.0, 0.0005, 0.001, 0.002, 0.005) for e in (0, 1)]   # v1.3: 2 and 5 ms added
     jobs_j = [(c[0], c[1], c[2], l, p, J, e, s) for c, l, p, J, e, s in J1]
     jobs_s = [(c[0], c[1], c[2], l, p, s, "base", 800) for c in CONFIGS for l in loads for p in poss for s in seeds]
     jobs_c = [(c[0], c[1], c[2], l, p, 7, "base", sz) for c in CONFIGS for l in loads for p in poss for sz in (64, 128)]

@@ -1,4 +1,4 @@
-Reproducibility package (standard library only, Python 3) - release v1.2
+Reproducibility package (standard library only, Python 3) - release v1.3
 
   python3 can_pqc_model.py
       -> frame counts and bus times of the artifacts, data-rate sweep, illustrative case,
@@ -8,15 +8,16 @@ Reproducibility package (standard library only, Python 3) - release v1.2
   python3 can_hcrl_sim.py --trace normal_run_data.txt --runs 20 --out results_hcrl.json
       -> replay of a recorded vehicle trace; results_hcrl.csv is the same data
   python3 can_jcs_ext.py --trace normal_run_data.txt --out results_jcs.json
-      -> sensitivity checks and extensions (about 10 s on a laptop):
+      -> sensitivity checks and extensions (about 1-2 min on a laptop):
          20 independent message sets; classical artifacts (ECDH / ECDSA P-256);
-         release jitter (0.5 and 1 ms) and transmission errors, with a jittered simulation;
+         release jitter (0.5, 1, 2 and 5 ms) and transmission errors, with a jittered simulation;
          a second traffic profile with shorter periods and mixed deadlines (bound only, with
          the 800 B key also fragmented into 64 / 256 B CAN XL frames); ISO-TP over CAN FD (STmin counted
          from the end of one consecutive frame to the start of the next; keys ending in _start_to_start
          give the other reading);
          analytical composition of an ML-KEM-512 + ML-DSA-44 handshake in which both nodes sign;
-         largest admissible CAN XL frame (frame_rule) and its agreement with the bound, with the number of cases whose frame respects the rule and of those with a miss (rule_check); completion bound and simulated completion
+         largest admissible CAN XL frame (frame_rule) and its agreement with the bound, with the number of cases whose frame respects the rule, of those with a miss, and of those that are
+         trivial by construction (64 B fragments over a 64 B bulk frame) (rule_check); completion bound and simulated completion
          time of the three handshake messages (frames at their real size) under control load, 20 runs of 5 s
          per set (about 100 completions per message), median and largest, paired with mean and largest
          computation (handshake_load); misses vs. the rate and the priority of the
@@ -36,5 +37,12 @@ mapped onto CAN FD and CAN XL frames. No result comes from a physical CAN FD or 
 The computation times in the handshake composition are values reported in the literature
 (constants COMP in can_jcs_ext.py, with their sources), not measurements of this package.
 
-v1.2 adds can_jcs_ext.py and results_jcs.json; the v1.1 files are unchanged.
+v1.3 corrects the worst-case dynamic stuff bits of CAN FD frames of up to 16 B (8 B control
+messages): v1.2 used s = floor((17+8n)/4) - 4, one bit short; v1.3 uses floor((21+8n)/4) - 4,
+as for longer frames, because dynamic stuffing ends with the data field (can_rta_sim.py, fd_bits;
+can_pqc_model.py, 8 B frame). All results were regenerated. Only results on CAN FD change
+(CAN XL and classical CAN frames are unaffected); the output of can_pqc_model.py is unchanged.
+v1.3 also adds release jitters of 2 and 5 ms to the jitter sweep and the split of the admissible
+cases of rule_check (admissible_by_frame, admissible_informative).
+v1.2 added can_jcs_ext.py and results_jcs.json; the v1.1 files were unchanged.
 v1.1 added can_hcrl_sim.py, results_hcrl.json and results_hcrl.csv.
